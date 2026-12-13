@@ -4,6 +4,6 @@ services:
     runtime: node
     plan: free
     branch: main
-    buildCommand: node --test tests/server.test.cjs
+    buildCommand: npm ci && node --test tests/server.test.cjs
     startCommand: node server.cjs
     healthCheckPath: /healthz

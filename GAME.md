@@ -4,9 +4,9 @@ Open SkyWars.html directly in a desktop browser. The editable version starts at 
 
 ## Web service
 
-Run `npm start` with Node.js 22 or later and open http://localhost:10000. No package installation is needed. The server uses the PORT environment variable if set. Run `npm test` to check HTTP responses and game rules.
+Run `npm ci` and then `npm start` with Node.js 22 or later and open http://localhost:10000. The server uses ws for room connections. The server uses the PORT environment variable if set. Run `npm test` to check HTTP responses and game rules.
 
-The Render Blueprint runs the Node web service on the free plan with `/healthz` as the readiness endpoint. Only files under `public/` are served. Matches still run in each browser with seven AI opponents. The separate SkyWars.html file runs offline without Node.js.
+The Render Blueprint runs the Node web service on the free plan with `/healthz` as the readiness endpoint. Only files under `public/` are served. Choose Create and share the six-digit code. Friends choose Join and enter the code. Two to eight players can play together. Everyone must press Ready. Empty slots are filled by bots. Disconnecting eliminates a player. Rooms live in memory on one server. Solo play stays local. The separate SkyWars.html file runs offline without Node.js.
 
 ## Play
 

@@ -10,8 +10,8 @@ function button(x,y,w,label,fn){
  box(x,y,w,32,hot?'#9aff78':'#72eb67','#d6ff94')
  rect(x+3,y+26,w-6,4,'#299957');center(label,x+w/2,y+7,'#123936',2)
 }
-function ready(){if(!ui.ready)ui.ready=now||.001}
-function choose(i){if(!ui.ready){roster[0]=i;ui.class=now}}
+function ready(){if(net)return send('ready');if(!ui.ready)ui.ready=now||.001}
+function choose(i){if(net)return send('class',i);if(!ui.ready){roster[0]=i;ui.class=now}}
 function logo(){
  for(let a of [-1,1])for(let i=0;i<3;i++){
  let w=52-i*13,x=320+a*119-(a===1?0:w),y=26+i*11
@@ -28,7 +28,7 @@ function logo(){
 function menu(){
  clouds(now);isle(58,168,1.6,true);isle(590,202,1.8,true);isle(119,73,.52,false);isle(518,87,.6,false)
  logo()
- let k=roster[0]
+ let k=roster[net?.i||0]
  box(90,92,275,180);box(375,92,175,180)
  text('Choose class',104,105,snow,2)
  for(let i=0;i<4;i++){
@@ -42,16 +42,16 @@ function menu(){
  let info=[['No Class','Base stats. Start empty-handed.'],['Knight','Start with an Iron Sword.'],['Tank','+200 HP. Select shield to block.'],['Thief','5% item copy. 10% steal on hit.']][k]
  text(info[0],105,222,gold);text(k===2?'1200 HP':'1000 HP',349,222,mint,1,'right')
  text(info[1],105,238);text(k===1?'180 damage per sword hit':'50 base damage',105,252,dim)
- text('Lobby',388,106,snow);text('1P + 7 AI',536,106,cyan,1,'right')
+ text('Lobby',388,106,snow);text(net?'Room '+net.code:'1P + 7 AI',536,106,cyan,1,'right')
  for(let i=0;i<8;i++){
- let y=122+18*i,k=roster[i],ok=i||ui.ready
+ let y=122+18*i,k=roster[i],ok=net?(net.players[i]?.[1]??true):i||ui.ready
  rect(382,y,161,17,i?i%2?navy:'#203257':'#374871')
  hero(k,394,y+9,.68)
- text(names[i],407,y+5,i?snow:gold)
+ text(net?(net.players[i]?(net.i===i?"You":"P"+(i+1)):names[i]):names[i],407,y+5,i?snow:gold)
  text(classes[k],451,y+5,dim)
  text(ok?'Ready':'Wait',536,y+5,ok?mint:gold,1,'right')
  }
- button(90,281,460,ui.ready?'Ready!':'Ready',ready)
+ if(location.protocol==='file:')button(90,281,460,ui.ready?'Ready!':'Ready',ready);else roomButtons()
  if(ui.ready){sprite('select',320,296,now-ui.ready,1.7);if(now-ui.ready>.34)start()}
  box(145,325,350,21,ink,navy);center('WASD Move    F Use / Attack    E Bag    1-0 Select',320,332,snow)
 }
@@ -133,9 +133,9 @@ function world(){
  if(chests.some(b=>Math.abs(b.x-p.x)<.95&&Math.abs(p.y-b.y-1)<.5))y-=16
  let crowd=team.some(a=>a!==p&&a.hp&&dist(p,a)<1.9)
  if(crowd&&team.some(a=>a!==p&&a.hp&&Math.abs(a.x-p.x)<.85&&a.y<p.y&&p.y-a.y<1.8))y+=35
- frame(x-10,y-22,20,4,ink,navy);rect(x-9,y-21,18*p.hp/stats(p).max,2,p.i?pink:mint)
- if(!crowd){rect(x-12,y-30,24,7,ink);text(p.name,x,y-29,p.i?snow:gold,1,'center',true)}
- if(!p.i){rect(x-3,y-25,6,2,gold);rect(x-1,y-23,2,1,gold)}
+ frame(x-10,y-22,20,4,ink,navy);rect(x-9,y-21,18*p.hp/stats(p).max,2,p!==me?pink:mint)
+ if(!crowd){rect(x-12,y-30,24,7,ink);text(p.name,x,y-29,p!==me?snow:gold,1,'center',true)}
+ if(p===me){rect(x-3,y-25,6,2,gold);rect(x-1,y-23,2,1,gold)}
  }
  for(let e of effects){
  let x=X(e),y=Y(e),t=time-e.t
@@ -162,7 +162,7 @@ function hud(){
  box(545,8,87,86)
  const scale=37/extent
  for(let b of land.values())rect(588+b.x*scale,50+b.y*scale,2,2,b.id==='grass'?'#519660':'#937a62')
- for(let a of alive())frame(586+a.x*scale,48+a.y*scale,5,5,ink,a.i?pink:gold)
+ for(let a of alive())frame(586+a.x*scale,48+a.y*scale,5,5,ink,a!==me?pink:gold)
  rect(553,96,71,13,ink);center(alive().length+' alive',588,99,snow)
  feed.forEach(({s,t},i)=>{if(time-t<3){rect(484,115+i*14,147,13,ink);sprite('pulse',490,121+i*14,time-t,.4);text(s,625,118+i*14,snow,1,'right')}})
  if(!panel&&p.hp){
@@ -180,7 +180,7 @@ function description(v){
 }
 let tip
 function slot(bag,i,x,y,bar=false){
- let v=bag[i],fn=ev=>{if(panel)clickSlot(bag,i,ev.shiftKey||ev.button===2);else selectSlot(i)}
+ let v=bag[i],fn=ev=>{if(net&&panel)return send("click",bag===me.bag?0:bag===me.gear?1:2,i,ev.shiftKey||ev.button===2);if(panel)clickSlot(bag,i,ev.shiftKey||ev.button===2);else selectSlot(i)}
  let hot=zone(x,y,29,29,fn),on=bar&&me.slot===i||selected?.bag===bag&&selected.i===i
  box(x,y,29,29,hot?'#37486b':on?'#51412d':ink,on?gold:hot?snow:edge)
  if(bar)text((i+1)%10,x+4,y+3,on?gold:dim,1,'left',true)
@@ -202,7 +202,7 @@ function inventory(){
  text('E  X',516,29)
  if(b){
  b.forEach((_,i)=>slot(b,i,103+i%8*31,49+floor(i/8)*31))
- if(zone(363,56,165,25,()=>{b.forEach((_,i)=>transfer(b,i,me.bag))}))rect(363,56,165,25,edge)
+ if(zone(363,56,165,25,()=>{if(net)return send("take");b.forEach((_,i)=>transfer(b,i,me.bag))}))rect(363,56,165,25,edge)
  frame(366,58,159,21,mint,navy);center('Take all',445,65,mint)
  text('Click to take',367,91);text('Shift click to store',367,106,dim)
  }else{
@@ -223,14 +223,14 @@ function inventory(){
  text('Click armor to equip    Click two slots to swap    Shift click to move',104,289,dim,1,'left',true)
  sprite('equip',100,35,now-ui.open,1.4)
 }
-function selectSlot(i){if(!me.hp)return;me.slot=i;me.mine=null;ui.slot=now}
+function selectSlot(i){if(net)return send("slot",i);if(!me.hp)return;me.slot=i;me.mine=null;ui.slot=now}
 function results(){
  rect(0,0,640,360,'#0d143cb0');box(190,30,260,290)
  center(order[0]===me?'Victory!':order[0].name+' wins!',320,48,gold,2)
  hero(order[0].k,320,99,2);sprite('select',320,92,now-ui.end,2)
  order.forEach((p,i)=>{let y=132+i*16
  text(i+1,215,y,gold);text(p.name,244,y,p===me?mint:snow);text(classes[p.k],332,y,dim)})
- button(204,272,232,'Lobby',()=>lobby(me.k))
+ button(204,272,232,'Lobby',()=>exitRoom(me.k))
 }
 function draw(){
  zones=[];hover=tip=null
@@ -252,19 +252,20 @@ onkeydown=e=>{
  if(e.repeat)return
  let k=e.code,n=Number(k[5])
  if(mode==='lobby'){if(k==='Enter')ready();if(n>=1&&n<=4)choose(n-1);return}
- if(mode==='end'){if(k==='Enter')lobby(me.k);return}
+ if(mode==='end'){if(k==='Enter')exitRoom(me.k);return}
  if(!me.hp)return
+ if(net)return k.startsWith('Digit')?selectSlot((n+9)%10):send('key',k,true)
  keys[k]=true
  if(k==='KeyE'||k==='Escape'&&panel)panel?closeBag():openBag()
  if(k==='KeyF'&&!panel)pressed=true
  if(k.startsWith('Digit'))selectSlot((n+9)%10)
 }
-onkeyup=e=>keys[e.code]=false
-onblur=()=>{keys={};pressed=false}
+onkeyup=e=>{if(net)send('key',e.code,false);keys[e.code]=false}
+onblur=()=>{if(net)for(let k of ["KeyW","KeyA","KeyS","KeyD","KeyF"])send("key",k,false);keys={};pressed=false}
 let last=performance.now(),bank=0
 function loop(ms){
  let dt=Math.min(.1,(ms-last)/1000);now=ms/1000;last=ms;bank+=dt
- while(bank>=1/120){tick(1/120);bank-=1/120}
+ while(bank>=1/120){if(!net)tick(1/120);bank-=1/120}
  draw();requestAnimationFrame(loop)
 }
 lobby();requestAnimationFrame(loop)

@@ -107,7 +107,7 @@ function tick(dt){
  if(!p.hp)continue
  if(p.swing&&time-p.attack>=.12)strike(p)
  if(mode!=='play')break
- if(p.i)bot(p,dt);else human(dt)
+ if(p.human)remoteTurn(p,dt);else if(p.i)bot(p,dt);else human(dt)
  if(mode!=='play')break
  }
  for(let box of chests)box.lid=Math.max(0,Math.min(.5,box.lid+(box===panel||box.open>time?dt*2:-dt*2)))

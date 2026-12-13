@@ -28,7 +28,7 @@ routes.set('/', routes.get('/index.html'))
 routes.set('/healthz', {body: Buffer.from('ok\n'), type: 'text/plain'})
 
 function createServer() {
-  return http.createServer((req, res) => {
+  const server = http.createServer((req, res) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') {
       res.writeHead(405, {Allow: 'GET, HEAD'}).end()
       return
@@ -43,6 +43,8 @@ function createServer() {
     })
     res.end(req.method === 'HEAD' ? undefined : file.body)
   })
+  require("./rooms.cjs")(server)
+  return server
 }
 module.exports = createServer
 if (require.main === module) {

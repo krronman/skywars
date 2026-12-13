@@ -1,9 +1,14 @@
 {
   "name": "skywars",
   "private": true,
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "start": "node server.cjs",
     "test": "node --test tests/server.test.cjs && node tests/rules.cjs"
+  },
+  "dependencies": {
+    "ws": "^8.23.2"
   }
 }

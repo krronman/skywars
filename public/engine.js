@@ -8,6 +8,7 @@ const around=[point(0,-1),point(1,0),point(0,1),point(-1,0)]
 const plus=(p,d)=>point(round(p.x)+d.x,round(p.y)+d.y),front=p=>plus(p,p.dir)
 const face=(p,q)=>{let a=round(Math.atan2(q.y-p.y,q.x-p.x)*4/Math.PI)*Math.PI/4;p.dir=point(round(Math.cos(a)),round(Math.sin(a)))}
 const ahead=(p,q)=>dist(p,q)<.01||(p.dir.x*(q.x-p.x)+p.dir.y*(q.y-p.y))>0.001
+let remoteTurn=null
 let mode='lobby',team,land,chests,drops,effects,feed,me,order,time,keys={},panel=null,selected=null,watch,now=0,ui={},roster,pressed=false
 function lobby(k=1){
  mode='lobby';roster=[k,3,2,0,1,3,2,1];keys={};ui={};panel=null;selected=null
@@ -52,7 +53,7 @@ function move(p,dx,dy,dt){
  let n=Math.hypot(dx,dy),step=Math.min(n,stats(p).speed*2.65*dt)
  face(p,{x:p.x+dx,y:p.y+dy})
  let q=point(p.x+dx*step/n,p.y+dy*step/n)
- if(!land.has(key(q))&&p.i)return
+ if(!land.has(key(q))&&p.i&&!p.human)return
  Object.assign(p,q);p.moving=true
  if(!land.has(key(p)))die(p,true)
 }

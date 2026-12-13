@@ -1,0 +1,60 @@
+lobby()
+let code,lastTerrain='',version=0
+function control(c,fn){
+ me=team[clients.indexOf(c)]
+ keys=c.keys;pressed=c.pressed;panel=c.panel;selected=c.selected;ui=c.ui
+ fn()
+ Object.assign(c,{pressed,panel,selected})
+}
+remoteTurn=(p,dt)=>{
+ let c=clients[p.i]
+ if(c.gone)return die(p,true)
+ control(c,()=>human(dt))
+}
+function input(c,[cmd,x,y,z]){
+ if(mode==='lobby'){
+  if(cmd==='class'&&Number.isInteger(x)&&x>=0&&x<4&&!c.ready)c.k=x
+  if(cmd==='ready')c.ready=!c.ready
+  if(clients.length>=2&&clients.every(a=>a.ready)){
+   clients.forEach((a,i)=>{roster[i]=a.k;names[i]='P'+(i+1)})
+   ui.ready=true;start()
+   clients.forEach((a,i)=>team[i].human=true)
+  }
+  return sync(code)
+ }
+ if(mode!=='play'||!team[clients.indexOf(c)].hp)return
+ control(c,()=>{
+  if(cmd==='key'&&['KeyW','KeyA','KeyS','KeyD','KeyF','KeyE','Escape'].includes(x)){
+   keys[x]=!!y
+   if(y&&x==='KeyF'&&!panel)pressed=true
+   if(y&&(x==='KeyE'||x==='Escape'&&panel))panel?closeBag():openBag()
+  }
+  if(cmd==='slot'&&Number.isInteger(x)&&x>=0&&x<10){me.slot=x;me.mine=null}
+  if(cmd==='take'&&panel?.bag)panel.bag.forEach((_,i)=>transfer(panel.bag,i,me.bag))
+  if(cmd==='click'&&panel){
+   let bag=[me.bag,me.gear,panel.bag][x]
+   if(Number.isInteger(x)&&bag&&Number.isInteger(y)&&y>=0&&y<bag.length)clickSlot(bag,y,!!z)
+  }
+ })
+}
+function sync(id){
+ code=id
+ let state={mode,code,players:clients.map(a=>[a.k,a.ready])}
+ if(mode!=='lobby'){
+  const terrain=Array.from(land.values())
+  if(terrain.length!==lastTerrain||terrain.some(b=>b.born>time-.06)){version++;lastTerrain=terrain.length}
+  Object.assign(state,{time,effects,feed,order:order.map(p=>p.i),drops:drops.map(({owner,...d})=>d),
+   chests:chests.map(b=>({...b,bag:[b.bag.some(Boolean)]})),team:team.map(({bag,swing,visited,...p})=>({...p,bag:{[p.slot]:bag[p.slot]}}))})
+ }
+ clients.forEach((c,i)=>{
+  if(c.gone||c.ws.readyState!==1||c.ws.bufferedAmount>100000)return
+  let out={...state,i}
+  if(team){
+   if(c.version!==version){out.land=Array.from(land.values());c.version=version}
+   out.bag=team[i].bag
+   if(team[i].hp){out.panel=c.panel;if(c.selected)out.selection=[c.selected.bag===team[i].bag?0:1,c.selected.i]}
+  }
+  c.ws.send(JSON.stringify(out))
+ })
+}
+return {input,sync,started:()=>mode!=='lobby',step(){if(mode==='play'){now=time;tick(1/60)}}}
