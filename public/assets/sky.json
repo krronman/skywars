@@ -1,0 +1,245 @@
+{
+  "size": 64,
+  "pivot": [
+    32,
+    32
+  ],
+  "frames": 12,
+  "clips": {
+    "hero000": {
+      "row": 0,
+      "duration": 1.6,
+      "loop": true
+    },
+    "hero001": {
+      "row": 1,
+      "duration": 0.48,
+      "loop": true
+    },
+    "hero010": {
+      "row": 2,
+      "duration": 1.6,
+      "loop": true
+    },
+    "hero011": {
+      "row": 3,
+      "duration": 0.48,
+      "loop": true
+    },
+    "hero020": {
+      "row": 4,
+      "duration": 1.6,
+      "loop": true
+    },
+    "hero021": {
+      "row": 5,
+      "duration": 0.48,
+      "loop": true
+    },
+    "hero100": {
+      "row": 6,
+      "duration": 1.6,
+      "loop": true
+    },
+    "hero101": {
+      "row": 7,
+      "duration": 0.48,
+      "loop": true
+    },
+    "hero110": {
+      "row": 8,
+      "duration": 1.6,
+      "loop": true
+    },
+    "hero111": {
+      "row": 9,
+      "duration": 0.48,
+      "loop": true
+    },
+    "hero120": {
+      "row": 10,
+      "duration": 1.6,
+      "loop": true
+    },
+    "hero121": {
+      "row": 11,
+      "duration": 0.48,
+      "loop": true
+    },
+    "hero200": {
+      "row": 12,
+      "duration": 1.6,
+      "loop": true
+    },
+    "hero201": {
+      "row": 13,
+      "duration": 0.48,
+      "loop": true
+    },
+    "hero210": {
+      "row": 14,
+      "duration": 1.6,
+      "loop": true
+    },
+    "hero211": {
+      "row": 15,
+      "duration": 0.48,
+      "loop": true
+    },
+    "hero220": {
+      "row": 16,
+      "duration": 1.6,
+      "loop": true
+    },
+    "hero221": {
+      "row": 17,
+      "duration": 0.48,
+      "loop": true
+    },
+    "hero300": {
+      "row": 18,
+      "duration": 1.6,
+      "loop": true
+    },
+    "hero301": {
+      "row": 19,
+      "duration": 0.48,
+      "loop": true
+    },
+    "hero310": {
+      "row": 20,
+      "duration": 1.6,
+      "loop": true
+    },
+    "hero311": {
+      "row": 21,
+      "duration": 0.48,
+      "loop": true
+    },
+    "hero320": {
+      "row": 22,
+      "duration": 1.6,
+      "loop": true
+    },
+    "hero321": {
+      "row": 23,
+      "duration": 0.48,
+      "loop": true
+    },
+    "cut0": {
+      "row": 24,
+      "duration": 0.32,
+      "loop": false
+    },
+    "cut1": {
+      "row": 25,
+      "duration": 0.32,
+      "loop": false
+    },
+    "cut2": {
+      "row": 26,
+      "duration": 0.32,
+      "loop": false
+    },
+    "cut3": {
+      "row": 27,
+      "duration": 0.32,
+      "loop": false
+    },
+    "cut4": {
+      "row": 28,
+      "duration": 0.32,
+      "loop": false
+    },
+    "hit": {
+      "row": 29,
+      "duration": 0.54,
+      "loop": false
+    },
+    "heavy": {
+      "row": 30,
+      "duration": 0.54,
+      "loop": false
+    },
+    "armor": {
+      "row": 31,
+      "duration": 0.54,
+      "loop": false
+    },
+    "guard": {
+      "row": 32,
+      "duration": 0.54,
+      "loop": false
+    },
+    "shatter": {
+      "row": 33,
+      "duration": 0.54,
+      "loop": false
+    },
+    "wood": {
+      "row": 34,
+      "duration": 0.54,
+      "loop": false
+    },
+    "stone": {
+      "row": 35,
+      "duration": 0.54,
+      "loop": false
+    },
+    "concrete": {
+      "row": 36,
+      "duration": 0.54,
+      "loop": false
+    },
+    "dust": {
+      "row": 37,
+      "duration": 0.54,
+      "loop": false
+    },
+    "heal": {
+      "row": 38,
+      "duration": 0.54,
+      "loop": false
+    },
+    "copy": {
+      "row": 39,
+      "duration": 0.54,
+      "loop": false
+    },
+    "steal": {
+      "row": 40,
+      "duration": 0.54,
+      "loop": false
+    },
+    "death": {
+      "row": 41,
+      "duration": 0.54,
+      "loop": false
+    },
+    "select": {
+      "row": 42,
+      "duration": 0.54,
+      "loop": false
+    },
+    "wind": {
+      "row": 43,
+      "duration": 3,
+      "loop": true
+    },
+    "equip": {
+      "row": 44,
+      "duration": 0.54,
+      "loop": false
+    },
+    "chest": {
+      "row": 45,
+      "duration": 1,
+      "loop": true
+    },
+    "pulse": {
+      "row": 46,
+      "duration": 0.38,
+      "loop": false
+    }
+  }
+}
