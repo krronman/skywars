@@ -17,9 +17,9 @@ server.listen(0,'127.0.0.1',async()=>{
   const ws=new WebSocket(location.origin.replace(/^http/,'ws')+'/room')
   ws.onopen=()=>ws.send(JSON.stringify([net.code]))
   ws.onclose=e=>resolve(e.code)
-  ws.onmessage=()=>{resolve(0);ws.close()}
+  ws.onmessage=e=>{resolve(JSON.parse(e.data).error);ws.close()}
  }))
- assert.equal(rejection,4000)
+ assert.equal(rejection,'Room full')
  await a.evaluate(()=>send('limit',4))
  await b.waitForFunction(()=>net.capacity===4)
  await a.evaluate(()=>send('limit',2))

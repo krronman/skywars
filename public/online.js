@@ -17,6 +17,7 @@ function joinRoom(code,limit=8){
  ws.onmessage=e=>{
  if(net?.ws!==ws)return
  let s=JSON.parse(e.data)
+ if(s.error){exitRoom();alert(s.error);return}
  Object.assign(net,{host:s.host,capacity:s.capacity,locked:s.locked,players:s.players,i:s.i,code:s.code})
  if(s.mode==='lobby'){
  roster=[1,3,2,0,1,3,2,1]

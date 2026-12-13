@@ -26,7 +26,11 @@ module.exports=server=>{
     rooms.set(code,{code,clients,game:factory(clients)})
    }
    room=rooms.get(code)
-   if(!room||room.game.started()||room.clients.length>=room.game.limit())return ws.close(4000,'Check room code or match already started')
+   if(!room||room.game.started()||room.clients.length>=room.game.limit()){
+    const error=!room?'Unknown room':room.game.started()?'Match already started':'Room full'
+    ws.send(JSON.stringify({error}))
+    return ws.close(4000,error)
+   }
    if(!room.clients.length)room.game.configure(a[1])
    c={ws,host:room.clients.length===0,k:1,ready:false,keys:{},ui:{}}
    room.clients.push(c)
