@@ -57,6 +57,24 @@ me.slot=1;me.bag[1]=item('Wooden Pickaxe')
 mine(me,2.54);assert(!drops.length);mine(me,.011);assert.equal(drops.length,1)
 tick(.2);assert.equal(me.bag[0].n,14)
 move(me,0,-1,.25);assert(me.dead)
+for(const fps of [30,60,120,144]){
+ lobby(0);ui.ready=true;start()
+ keys={ShiftRight:true,KeyW:true,KeyD:true}
+ for(let i=0;i<fps;i++)human(1/fps)
+ assert(Math.abs(dist(me,me.home)-2.65*1.6)<1e-8)
+ keys.ShiftRight=false;human(1/fps);assert.equal(stats(me).speed,1)
+ me.gear[2]=item('Golden Boots');keys.ShiftLeft=true;human(1/fps)
+ assert(Math.abs(stats(me).speed-5.6)<1e-8)
+ Object.assign(me,point(0,25));keys={KeyS:true,ShiftLeft:true}
+ for(let i=0;i<fps&&me.hp;i++)human(1/fps)
+ assert(me.dead)
+}
+lobby(0);ui.ready=true;start()
+ me.bag[0]=item('Wood',2)
+ let target=team[3];Object.assign(target,point(0,19))
+ attack(me,true);strike(me);assert.equal(target.hp,950);assert.equal(held(me).n,2)
+ attack(me,true);assert(!me.swing)
+ Object.assign(me,point(0,24));toggleChest();assert(!panel)
 Math.random=original
 console.log('Rules passed')
 `)

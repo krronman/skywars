@@ -41,12 +41,14 @@ module.exports=server=>{
   const reset=setInterval(()=>{count=0},1000)
   ws.once('close',()=>clearInterval(reset))
  })
- let n=0
+ let n=0,last=performance.now(),bank=0
  const timer=setInterval(()=>{
+  const ms=performance.now();bank+=Math.min(250,ms-last);last=ms
+  const steps=Math.floor(bank*60/1000);bank-=steps*1000/60
   n++
   for(const room of rooms.values()){
-   room.game.step()
-   if(n%3===0&&room.game.started())room.game.sync(room.code)
+   for(let i=0;i<steps;i++)room.game.step()
+   if(n%3===0&&room.game.playing())room.game.sync(room.code)
   }
   if(n%900===0)for(const ws of wss.clients){
    if(!ws.alive)ws.terminate()

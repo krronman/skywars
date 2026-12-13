@@ -11,12 +11,12 @@ The Render Blueprint runs the Node web service on the free plan with `/healthz` 
 ## Play
 
 - Choose a class by clicking or pressing 1–4. Click Ready or press Enter.
-- Press F facing the first chest. Click items or Take All. Press E to close. The match keeps running while you loot.
-- Move with WASD. The white corners mark the tile ahead. Use 1–0 to select a slot. Hold F with a sword or empty hand to attack. Select a shield in your hotbar and face incoming attacks. Switching slots stops defense. Each shield retains its own remaining charges.
+- Press G near the first chest. Click items or Take All. Press G or E to close. The match keeps running while you loot.
+- Move with WASD. Hold Shift to sprint at 1.6x speed, capped at 10. Left-click the world to attack with the selected sword or bare hands. The white corners mark the tile ahead. Use 1–0 to select a slot. Hold F with a sword or empty hand to attack. Select a shield in your hotbar and face incoming attacks. Switching slots stops defense. Each shield retains its own remaining charges.
 - To reach the center from spawn, select blocks, hold F and walk north with W. Watch the stack count. The gap is six tiles wide. Moving over empty sky eliminates you immediately.
 - If you need blocks, face a wooden floor tile and hold F with an empty slot or the pickaxe. Stay nearby to collect the drop. Any player on a removed tile falls.
 - E opens your pack. Click armor to equip or click worn armor to remove. Click two slots to swap. Shift-click or right-click moves items between the pack and hotbar, or into an open chest. Select a potion and press F to heal.
-- The map marks you in yellow and opponents in red. After elimination, spectate until the last survivor wins. Return to the lobby for a fresh match.
+- The map marks you in yellow and opponents in red. After elimination, spectate until the last survivor wins. Select Rematch in online results to play again in the same room. Everyone still connected must agree.
 
 ## Implementation choices
 

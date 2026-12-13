@@ -12,20 +12,35 @@ function dress(p){
  wield(p,'Weapon')
 }
 // Search in order of construction cost, then walking distance.
+let nav
 function route(p,goal){
- let limit=Math.max(extent,Math.abs(round(goal.x)),Math.abs(round(goal.y)),Math.abs(round(p.x)),Math.abs(round(p.y)))+1
- let start=tile(p),end=key(goal),seen=new Set([key(start)]),queue=[[start]],i=0
- while(i<queue.length){
- let q=queue[i]?.pop()
- if(!q){i++;continue}
- if(key(q)===end)return q
- for(let d of around){
- let a=plus(q,d),id=key(a)
- if(seen.has(id)||Math.abs(a.x)>limit||Math.abs(a.y)>limit)continue
- seen.add(id)
- let gap=+!land.has(id)
- ;(queue[i+1+gap*(limit*4)]??=[]).push({...a,first:q.first||a,cost:(q.cost||0)+gap})
+ const limit=Math.max(extent,Math.abs(round(goal.x)),Math.abs(round(goal.y)),Math.abs(round(p.x)),Math.abs(round(p.y)))+1
+ const w=2*limit+3,size=w*w,origin=(size-1)/2
+ if(!nav||nav.w!==w){
+  const array=()=>new Int32Array(size)
+  nav={w,ground:array(),seen:array(),first:array(),cost:array(),next:array(),heads:new Int32Array(4*limit+2),dirs:[-w,1,w,-1]}
  }
+ const {ground,seen,first,cost,next,heads,dirs}=nav
+ if(nav.rev!==terrainRevision){
+  ground.fill(0)
+  for(const b of land.values())if(Math.abs(b.x)<=limit&&Math.abs(b.y)<=limit)ground[origin+b.x+b.y*w]=1
+  nav.rev=terrainRevision
+ }
+ const start=origin+round(p.x)+round(p.y)*w,end=origin+round(goal.x)+round(goal.y)*w
+ seen.fill(0);heads.fill(0);heads[0]=start;seen[start]=1;next[start]=cost[start]=first[start]=0
+ // Circular priority buckets. A void step costs 4*limit extra.
+ for(let i=0,pending=1;pending;){
+  const slot=i%heads.length,q=heads[slot]
+  if(!q){i++;continue}
+  heads[slot]=next[q];pending--
+  if(q===end){let a=first[q];return {cost:cost[q],first:a?point(a%w-limit-1,Math.floor(a/w)-limit-1):null}}
+  for(const d of dirs){
+   const a=q+d
+   if(seen[a]||a<w||a>=size-w||a%w===0||a%w===w-1)continue
+   seen[a]=1;first[a]=first[q]||a
+   const gap=1-ground[a],j=(i+1+gap*4*limit)%heads.length
+   cost[a]=cost[q]+gap;next[a]=heads[j];heads[j]=a;pending++
+  }
  }
 }
 function bot(p,dt){
@@ -116,7 +131,9 @@ function tick(dt){
  let a=d.owner.hp&&dist(d.owner,d)<2.2?d.owner:alive().find(p=>dist(p,d)<1.55)
  return !a||!give(a,d.v)
  })
- effects=effects.filter(e=>time-e.t<.85)
+ let expired=0
+ while(expired<effects.length&&time-effects[expired].t>=.85)expired++
+ if(expired)effects.splice(0,expired)
  if(!watch.hp&&time-watch.end>1)watch=alive()[0]
 }
 

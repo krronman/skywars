@@ -1,5 +1,5 @@
 lobby()
-let code,lastTerrain='',version=0
+let code,version=-1,terrain
 function control(c,fn){
  me=team[clients.indexOf(c)]
  keys=c.keys;pressed=c.pressed;panel=c.panel;selected=c.selected;ui=c.ui
@@ -12,20 +12,32 @@ remoteTurn=(p,dt)=>{
  control(c,()=>human(dt))
 }
 function input(c,[cmd,x,y,z]){
+ if(mode==='end'&&cmd==='ready'){
+  c.ready=!c.ready
+  if(clients.every(a=>a.ready||a.gone)){
+   for(let i=clients.length-1;i>=0;i--)if(clients[i].gone)clients.splice(i,1)
+   lobby()
+   for(const a of clients)Object.assign(a,{keys:{},pressed:false,panel:null,selected:null,ui:{},version:null})
+   team=null;cmd=null
+   if(clients.length===1){clients[0].ready=false;return sync(code)}
+  }else return sync(code)
+ }
  if(mode==='lobby'){
   if(cmd==='class'&&Number.isInteger(x)&&x>=0&&x<4&&!c.ready)c.k=x
   if(cmd==='ready')c.ready=!c.ready
   if(clients.length>=2&&clients.every(a=>a.ready)){
    clients.forEach((a,i)=>{roster[i]=a.k;names[i]='P'+(i+1)})
    ui.ready=true;start()
-   clients.forEach((a,i)=>team[i].human=true)
+   clients.forEach((a,i)=>{team[i].human=true;a.ready=false})
   }
   return sync(code)
  }
  if(mode!=='play'||!team[clients.indexOf(c)].hp)return
  control(c,()=>{
-  if(cmd==='key'&&['KeyW','KeyA','KeyS','KeyD','KeyF','KeyE','Escape'].includes(x)){
+  if(cmd==='attack'&&!panel)attack(me,true)
+  if(cmd==='key'&&['KeyG','ShiftLeft','ShiftRight','KeyW','KeyA','KeyS','KeyD','KeyF','KeyE','Escape'].includes(x)){
    keys[x]=!!y
+   if(y&&x==="KeyG")toggleChest()
    if(y&&x==='KeyF'&&!panel)pressed=true
    if(y&&(x==='KeyE'||x==='Escape'&&panel))panel?closeBag():openBag()
   }
@@ -39,10 +51,9 @@ function input(c,[cmd,x,y,z]){
 }
 function sync(id){
  code=id
- let state={mode,code,players:clients.map(a=>[a.k,a.ready])}
+ let state={mode,code,players:clients.map(a=>[a.k,a.ready,!!a.gone])}
  if(mode!=='lobby'){
-  const terrain=Array.from(land.values())
-  if(terrain.length!==lastTerrain||terrain.some(b=>b.born>time-.06)){version++;lastTerrain=terrain.length}
+  if(version!==terrainRevision){version=terrainRevision;terrain=Array.from(land.values())}
   Object.assign(state,{time,effects,feed,order:order.map(p=>p.i),drops:drops.map(({owner,...d})=>d),
    chests:chests.map(b=>({...b,bag:[b.bag.some(Boolean)]})),team:team.map(({bag,swing,visited,...p})=>({...p,bag:{[p.slot]:bag[p.slot]}}))})
  }
@@ -50,11 +61,11 @@ function sync(id){
   if(c.gone||c.ws.readyState!==1||c.ws.bufferedAmount>100000)return
   let out={...state,i}
   if(team){
-   if(c.version!==version){out.land=Array.from(land.values());c.version=version}
+   if(c.version!==version){out.land=terrain;c.version=version}
    out.bag=team[i].bag
-   if(team[i].hp){out.panel=c.panel;if(c.selected)out.selection=[c.selected.bag===team[i].bag?0:1,c.selected.i]}
+   if(mode==="play"&&team[i].hp){out.panel=c.panel;if(c.selected)out.selection=[c.selected.bag===team[i].bag?0:1,c.selected.i]}
   }
   c.ws.send(JSON.stringify(out))
  })
 }
-return {input,sync,started:()=>mode!=='lobby',step(){if(mode==='play'){now=time;tick(1/60)}}}
+return {input,sync,started:()=>mode!=='lobby',playing:()=>mode==='play',step(){if(mode==='play'){now=time;tick(1/60);if(mode==='end')sync(code)}}}

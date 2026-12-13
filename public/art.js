@@ -1,5 +1,6 @@
 'use strict'
-const canvas=document.querySelector('canvas'),g=canvas.getContext('2d'),atlas=new Image,burst=new Image
+const canvas=document.querySelector('canvas'),atlas=new Image,burst=new Image
+let g=canvas.getContext('2d')
 atlas.src='assets/sky.png';burst.src='assets/pickups/collect-burst/collect-burst.png'
 g.imageSmoothingEnabled=false
 const ink='#101731',navy='#1b294b',edge='#536891',snow='#fffceb',dim='#abbddd',gold='#ffcf50',mint='#64f7b3',pink='#ff6575',cyan='#6be3ff'
@@ -83,14 +84,26 @@ function hero(k,x,y,z=1,p=null,angle=0){
 }
 const noise=n=>{let v=sin(n*45.321)*39824;return v-floor(v)}
 function oval(x,y,w,h,c){for(let i=-h;i<=h;i++){let a=round(w*Math.sqrt(1-i*i/(h*h)));rect(x-a,y+i,a*2+1,1,c)}}
+const cloudCache=new Map()
 function clouds(t){
  for(let i=0;i<24;i++)rect(0,i*15,640,16,'hsl('+(215-i*.94)+' 85% '+(51+i*1.8)+'%)')
  for(let j=0;j<3;j++)for(let i=0;i<29;i++){
  let x=(i*47+noise(i)*41+t*(2+j*2))%800-80,y=round(86+j*113+noise(i+j*7)*63),w=15+floor(noise(i+21)*32)
+ if(x<-50||x>702)continue
+ const id=j*64+w
+ let image=cloudCache.get(id)
+ if(image){g.drawImage(image,round(x)-61,y-35);continue}
+ const main=g
+ image=document.createElement('canvas');image.width=122;image.height=70
+ cloudCache.set(id,image);g=image.getContext('2d')
+ const left=round(x)-61,top=y-35
+ x=61;y=35
  for(let a=0;a<3;a++){
  let c=[['#82cfff','#aae6ff','#cff6ff'],['#91c9fa','#d5eeff','#fffdf2'],['#9ccfff','#caf0ff','#ffffff']][j][a]
  oval(x,y-a*4,w,round(w*.48),c);oval(x-25,y+6-a*4,23,9,c);rect(x-60,y+13-a*4,113,3,c)
- }}
+ }
+ g=main;g.drawImage(image,left,top)
+ }
  for(let i=0;i<25;i++)sprite('wind',noise(i)*640,noise(i+4)*360,t+i)
 }
 function isle(x,y,z,flag){

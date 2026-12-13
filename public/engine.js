@@ -8,14 +8,14 @@ const around=[point(0,-1),point(1,0),point(0,1),point(-1,0)]
 const plus=(p,d)=>point(round(p.x)+d.x,round(p.y)+d.y),front=p=>plus(p,p.dir)
 const face=(p,q)=>{let a=round(Math.atan2(q.y-p.y,q.x-p.x)*4/Math.PI)*Math.PI/4;p.dir=point(round(Math.cos(a)),round(Math.sin(a)))}
 const ahead=(p,q)=>dist(p,q)<.01||(p.dir.x*(q.x-p.x)+p.dir.y*(q.y-p.y))>0.001
-let remoteTurn=null
+let terrainRevision=0,remoteTurn=null
 let mode='lobby',team,land,chests,drops,effects,feed,me,order,time,keys={},panel=null,selected=null,watch,now=0,ui={},roster,pressed=false
 function lobby(k=1){
  mode='lobby';roster=[k,3,2,0,1,3,2,1];keys={};ui={};panel=null;selected=null
 }
 function start(){
  if(mode!=='lobby'||!ui.ready)return
- time=0;mode='play';team=[];chests=[];drops=[];land=new Map;effects=[];order=[];feed=[];ui={};keys={};pressed=false
+ time=0;mode='play';team=[];chests=[];drops=[];terrainRevision++;land=new Map;effects=[];order=[];feed=[];ui={};keys={};pressed=false
  function island(x,y,r){
  for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++){
  if(Math.hypot(i,j)>r+.49)continue
@@ -47,15 +47,27 @@ function die(p,fall=false){
  if(p===me)closeBag()
  if(alive().length===1){mode='end';ui.end=now;order.unshift(alive()[0])}
 }
+function speed(p){return Math.min(10,(1+(p.gear[2]?.val||0))*(p.running?1.6:1))}
 function move(p,dx,dy,dt){
  p.moving=false
  if(!dx&&!dy)return
- let n=Math.hypot(dx,dy),step=Math.min(n,stats(p).speed*2.65*dt)
- face(p,{x:p.x+dx,y:p.y+dy})
- let q=point(p.x+dx*step/n,p.y+dy*step/n)
- if(!land.has(key(q))&&p.i&&!p.human)return
- Object.assign(p,q);p.moving=true
- if(!land.has(key(p)))die(p,true)
+ let n=Math.hypot(dx,dy),step=Math.min(n,speed(p)*2.65*dt)
+ if(p.i&&!p.human)face(p,{x:p.x+dx,y:p.y+dy})
+ // Sweep the continuous path across each cell edge, including diagonal corner crossings.
+ const vx=dx*step/n,vy=dy*step/n
+ let cx=round(p.x),cy=round(p.y)
+ const ex=round(p.x+vx),ey=round(p.y+vy)
+ while(cx!==ex||cy!==ey){
+  const tx=cx===ex?Infinity:(cx+Math.sign(vx)*.5-p.x)/vx
+  const ty=cy===ey?Infinity:(cy+Math.sign(vy)*.5-p.y)/vy
+  if(tx<=ty+1e-10)cx+=Math.sign(vx)
+  if(ty<=tx+1e-10)cy+=Math.sign(vy)
+  if(!land.has(cx+','+cy)){
+   if(p.i&&!p.human){p.step=null;return}
+   p.x+=vx*Math.min(tx,ty);p.y+=vy*Math.min(tx,ty);die(p,true);return
+  }
+ }
+ p.x+=vx;p.y+=vy;p.moving=true
 }
 const rarity=['Common','Uncommon','Rare','Unique','Legendary','Mythic'],parts=['Helmet','Chestplate','Boots'],items={}
 function define(id,type,r,val,mat){items[id]={id,type,r,val,mat}}
@@ -122,7 +134,7 @@ function consume(p){if(--held(p).n===0)p.bag[p.slot]=null}
 function build(p){
  let q=front(p),v=held(p)
  if(!p.hp||v?.type!=='Block'||land.has(key(q))||!land.has(key(p))||alive().some(a=>key(a)===key(q)))return false
- land.set(key(q),{...q,id:v.id,born:time});consume(p);fx('dust',q);return true
+ terrainRevision++;land.set(key(q),{...q,id:v.id,born:time});consume(p);fx('dust',q);return true
 }
 function mine(p,dt){
  let b=land.get(key(front(p))),v=held(p)
@@ -132,24 +144,24 @@ function mine(p,dt){
  m.f+=dt/(items[b.id].val*(1-(v?.val||0)))
  if(time>=(p.chip||0)){fx('dust',b);p.chip=time+.42}
  if(m.f>=1-1e-9){
- land.delete(key(b));fx(b.id.toLowerCase(),b);p.mine=null
+ terrainRevision++;land.delete(key(b));fx(b.id.toLowerCase(),b);p.mine=null
  drops.push({...tile(b),v:item(b.id),t:time,owner:p})
  for(let a of alive())if(key(a)===key(b)&&mode==='play')die(a,true)
  }
 }
 function stats(p){
  let [h,c,b]=p.gear,v=held(p)
- return {max:p.k===2?1200:1000,damage:50+(v?.type==='Weapon'?v.val:0),interval:.8,speed:Math.min(10,1+(b?.val||0)),def:(h?.val||0)+(c?.val||0),shield:v?.type==='Shield'&&p.slot>=0&&p.slot<10?v.val:0}
+ return {max:p.k===2?1200:1000,damage:50+(v?.type==='Weapon'?v.val:0),interval:.8,speed:speed(p),def:(h?.val||0)+(c?.val||0),shield:v?.type==='Shield'&&p.slot>=0&&p.slot<10?v.val:0}
 }
-function attack(p){
- if(!p.hp||p.next>time+1e-8||p.swing||held(p)&&held(p).type!=='Weapon')return
+function attack(p,click=false){
+ if(!p.hp||p.next>time+1e-8||p.swing||!click&&held(p)&&held(p).type!=='Weapon')return
  p.next=time+stats(p).interval;p.attack=time;p.swing={dir:p.dir,v:held(p),slot:p.slot};p.aim=p.dir
 }
 function strike(p){
  let {dir,v,slot}=p.swing;p.swing=null
  if(p.slot!==slot||held(p)!==v||!p.hp)return
  let angle=Math.atan2(dir.y,dir.x)
- if(v)fx('cut'+v.mat,p,angle)
+ if(v?.type==='Weapon')fx('cut'+v.mat,p,angle)
  let a=alive().filter(a=>a!==p&&dist(a,p)<=1.58&&ahead({...p,dir},a)).sort((a,b)=>dist(a,p)-dist(b,p))[0]
  if(!a)return
  p.freeze=time+.07
@@ -160,7 +172,7 @@ function strike(p){
  let dmg=stats(p).damage*(100-s.def)/100
  a.hp=Math.max(0,a.hp-dmg);a.hit=time
  fx(s.def?'armor':dmg>=150?'heavy':'hit',a,angle,'-'+dmg)
- if(v?.mat===4)fx('select',a)
+ if(v?.type==='Weapon'&&v.mat===4)fx('select',a)
  if(p.k===3&&random()<.1){
  let w=pick(a.bag.filter(Boolean))
  if(w&&insert(p.bag,w)){a.bag[a.bag.indexOf(w)]=null;acquired(p,w);fx('steal',p);if(!p.i||!a.i)note('Stole '+w.id)}
@@ -171,13 +183,23 @@ function drink(p){
  if(held(p)?.type==='Potion'&&p.hp&&p.hp<stats(p).max){
  p.hp=Math.min(stats(p).max,p.hp+150);consume(p);p.drink=time;fx('heal',p)
  }}
+function nearby(p){
+ let best,d=1.55
+ for(const b of chests){const r=dist(p,b);if(r<d){best=b;d=r}}
+ return best
+}
+function toggleChest(){
+ if(!me.hp)return
+ if(panel?.bag)closeBag()
+ else if(!panel){const b=nearby(me);if(b)openBag(b)}
+}
 function human(dt){
- let p=me;p.moving=false
+ let p=me;p.moving=p.running=false
  if(panel){p.mine=null;return}
  let x=+!!keys.KeyD-!!keys.KeyA,y=+!!keys.KeyS-!!keys.KeyW
  if(x||y)p.dir=point(x,y)
- let v=held(p),b=chests.find(b=>dist(b,p)<1.55&&(ahead(p,b)||dist(b,p)<.6))
- if(pressed&&b&&v?.type!=='Block'&&!alive().some(a=>a!==p&&ahead(p,a)&&dist(a,p)<=1.58)){openBag(b);pressed=false;return}
+ p.running=!!((x||y)&&(keys.ShiftLeft||keys.ShiftRight))
+ let v=held(p)
  if(p.mine&&(p.mine.b!==land.get(key(front(p)))||v&&v.type!=='Tool'))p.mine=null
  if(keys.KeyF||pressed){
  if(v?.type==='Block')build(p)

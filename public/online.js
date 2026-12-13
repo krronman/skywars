@@ -24,12 +24,28 @@ function joinRoom(code){
  return
  }
  if(mode!==s.mode)ui={end:now}
- mode=s.mode;time=s.time;team=s.team;me=team[s.i];me.bag=s.bag
+ const prev=mode==='play'&&s.mode==='play'?team:null
+ net.received=performance.now();net.clock=s.time
+ mode=s.mode;time=s.time;team=s.team
+ for(const p of team){
+  p.toX=p.x;p.toY=p.y
+  const old=prev?.[p.i]
+  p.fromX=old?.x??p.x;p.fromY=old?.y??p.y
+ }
+ me=team[s.i];me.bag=s.bag
  watch=me.hp||time-me.end<.7?me:alive()[0]
  if(s.land)land=new Map(s.land.map(b=>[key(b),b]))
  chests=s.chests;drops=s.drops;effects=s.effects;feed=s.feed;order=s.order.map(i=>team[i])
  if(!panel&&s.panel)ui.open=now
  panel=s.panel;selected=s.selection?{bag:s.selection[0]?me.gear:me.bag,i:s.selection[1]}:null
+ }
+}
+function smoothFrame(ms){
+ const t=Math.min(1,Math.max(0,(ms-net.received)/50))
+ time=net.clock+t*.05
+ for(const p of team)if(p.hp){
+  p.x=p.fromX+(p.toX-p.fromX)*t
+  p.y=p.fromY+(p.toY-p.fromY)*t
  }
 }
 function roomButtons(){

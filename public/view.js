@@ -53,7 +53,7 @@ function menu(){
  }
  if(location.protocol==='file:')button(90,281,460,ui.ready?'Ready!':'Ready',ready);else roomButtons()
  if(ui.ready){sprite('select',320,296,now-ui.ready,1.7);if(now-ui.ready>.34)start()}
- box(145,325,350,21,ink,navy);center('WASD Move    F Use / Attack    E Bag    1-0 Select',320,332,snow)
+ box(145,325,350,21,ink,navy);center('WASD Move  Shift Run  G Chest  F Use  Click Hit  E Bag',320,332,snow)
 }
 function block(b,x,y){
  let n=noise(b.x*47+b.y),c=b.center?'#78cb77':'#8bd454'
@@ -105,6 +105,7 @@ function world(){
  for(let b of land.values())if(X(b)>-15&&X(b)<655&&Y(b)>-22&&Y(b)<375)block(b,X(b)-12,Y(b)-12)
  for(let b of chests){
  let x=X(b),y=Y(b)
+ if(x< -32||x>672||y< -32||y>392)continue
  oval(x,y+6,11,4,'#35574980');sprite('chest',x,y,b.lid)
  if(b.bag.some(Boolean)){
  sprite('select',x,y-3,(time+b.x+20)%1,.68)
@@ -139,6 +140,7 @@ function world(){
  }
  for(let e of effects){
  let x=X(e),y=Y(e),t=time-e.t
+ if(x< -40||x>680||y< -40||y>430)continue
  if(e.id==='pickup'){
  let i=floor(t*60)
  if(i<42&&burst.naturalWidth)g.drawImage(burst,(i%7)*112,floor(i/7)*108,112,108,x-17,y-19,34,33)
@@ -149,6 +151,9 @@ function world(){
  }
  }
 }
+const mini=document.createElement('canvas')
+mini.width=mini.height=80
+let miniLand,miniRevision
 function hud(){
  let p=me,s=stats(p)
  box(8,8,170,47)
@@ -161,13 +166,21 @@ function hud(){
  if(held(p)?.type==='Shield'){box(8,58,104,20);text('Shield '+s.shield+'/20',15,65,s.shield<5?pink:cyan);sprite('guard',90,67,time-p.block,.5)}
  box(545,8,87,86)
  const scale=37/extent
- for(let b of land.values())rect(588+b.x*scale,50+b.y*scale,2,2,b.id==='grass'?'#519660':'#937a62')
+ if(land!==miniLand||terrainRevision!==miniRevision){
+  miniLand=land;miniRevision=terrainRevision
+  const ctx=mini.getContext('2d');ctx.clearRect(0,0,80,80)
+  for(const b of land.values()){
+   ctx.fillStyle=b.id==='grass'?'#519660':'#937a62'
+   ctx.fillRect(round(40+b.x*scale),round(40+b.y*scale),2,2)
+  }
+ }
+ g.drawImage(mini,548,10)
  for(let a of alive())frame(586+a.x*scale,48+a.y*scale,5,5,ink,a!==me?pink:gold)
  rect(553,96,71,13,ink);center(alive().length+' alive',588,99,snow)
  feed.forEach(({s,t},i)=>{if(time-t<3){rect(484,115+i*14,147,13,ink);sprite('pulse',490,121+i*14,time-t,.4);text(s,625,118+i*14,snow,1,'right')}})
  if(!panel&&p.hp){
- let b=chests.find(a=>dist(p,a)<1.55&&(ahead(p,a)||dist(p,a)<.6))
- let hint=held(p)?.type!=='Block'&&b&&!alive().some(a=>a!==p&&ahead(p,a)&&dist(a,p)<=1.58)?'F  Open chest':held(p)?.type==='Block'?'Hold F + move to build':p.mine?'Mining':time<10?'WASD Move   F Use   E Bag':''
+ let b=nearby(p)
+ let hint=b?'G  Open chest':held(p)?.type==='Block'?'Hold F + move to build':p.mine?'Mining':time<10?'WASD Move   F Use   E Bag':''
  if(hint){box(237,258,166,21);center(hint,320,265,gold)}
  }
  if(!panel){box(162,286,316,21)
@@ -230,16 +243,21 @@ function results(){
  hero(order[0].k,320,99,2);sprite('select',320,92,now-ui.end,2)
  order.forEach((p,i)=>{let y=132+i*16
  text(i+1,215,y,gold);text(p.name,244,y,p===me?mint:snow);text(classes[p.k],332,y,dim)})
- button(204,272,232,'Lobby',()=>exitRoom(me.k))
+ if(net){
+  const live=net.players.filter(a=>!a[2])
+  center('Room '+net.code+'   Ready '+live.filter(a=>a[1]).length+'/'+live.length,320,258,mint)
+  button(199,272,100,'Leave',()=>exitRoom(me.k))
+  button(304,272,136,net.players[net.i][1]?'Cancel':'Rematch',ready)
+ }else button(204,272,232,'Lobby',()=>exitRoom(me.k))
 }
 function draw(){
- zones=[];hover=tip=null
+ zones.length=0;hover=tip=null
  if(mode==='lobby')menu()
  else{
  if(mode==='end'){let stop=time;time+=Math.min(.65,now-ui.end);world();time=stop}else world();hud()
  if(panel)inventory()
  for(let i=0;i<10;i++)slot(me.bag,i,161+32*i,314,true)
- if(mode==='end'){zones=[];hover=null;if(now-ui.end>.52)results()}
+ if(mode==='end'){zones.length=0;hover=null;if(now-ui.end>.52)results()}
  }
  canvas.style.cursor=hover?'pointer':'default'
 }
@@ -247,25 +265,31 @@ function pointer(e){
  let b=canvas.getBoundingClientRect();mouse=point((e.clientX-b.left)*640/b.width,(e.clientY-b.top)*360/b.height)
 }
 canvas.onpointermove=pointer;canvas.oncontextmenu=e=>e.preventDefault()
-canvas.onpointerdown=e=>{pointer(e);draw();hover?.(e)}
+canvas.onpointerdown=e=>{pointer(e);draw();if(hover)return hover(e)
+ if(e.button!==0||mode!=='play'||panel||!me.hp)return
+ const {x,y}=mouse
+ if(y>=280||x<180&&y<82||x>=540&&y<115||x>=480&&y<175||y>=255&&x>=235&&x<405)return
+ if(net)send('attack');else attack(me,true)}
 onkeydown=e=>{
  if(e.repeat)return
  let k=e.code,n=Number(k[5])
  if(mode==='lobby'){if(k==='Enter')ready();if(n>=1&&n<=4)choose(n-1);return}
- if(mode==='end'){if(k==='Enter')exitRoom(me.k);return}
+ if(mode==='end'){if(k==='Enter')net?ready():exitRoom(me.k);return}
  if(!me.hp)return
  if(net)return k.startsWith('Digit')?selectSlot((n+9)%10):send('key',k,true)
  keys[k]=true
+ if(k==="KeyG")toggleChest()
  if(k==='KeyE'||k==='Escape'&&panel)panel?closeBag():openBag()
  if(k==='KeyF'&&!panel)pressed=true
  if(k.startsWith('Digit'))selectSlot((n+9)%10)
 }
 onkeyup=e=>{if(net)send('key',e.code,false);keys[e.code]=false}
-onblur=()=>{if(net)for(let k of ["KeyW","KeyA","KeyS","KeyD","KeyF"])send("key",k,false);keys={};pressed=false}
+onblur=()=>{if(net)for(let k of ["KeyW","KeyA","KeyS","KeyD","KeyF","ShiftLeft","ShiftRight"])send("key",k,false);keys={};pressed=false}
 let last=performance.now(),bank=0
 function loop(ms){
- let dt=Math.min(.1,(ms-last)/1000);now=ms/1000;last=ms;bank+=dt
+ let dt=Math.min(.25,(ms-last)/1000);now=ms/1000;last=ms;bank+=dt
  while(bank>=1/120){if(!net)tick(1/120);bank-=1/120}
+ if(net&&mode==="play")smoothFrame(ms)
  draw();requestAnimationFrame(loop)
 }
 lobby();requestAnimationFrame(loop)
