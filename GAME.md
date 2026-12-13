@@ -2,6 +2,12 @@
 
 Open SkyWars.html directly in a desktop browser. The editable version starts at public/index.html and needs its adjacent scripts and assets. Both run offline. One human plays seven bots.
 
+## Web service
+
+Run `npm start` with Node.js 22 or later and open http://localhost:10000. No package installation is needed. The server uses the PORT environment variable if set. Run `npm test` to check HTTP responses and game rules.
+
+The Render Blueprint runs the Node web service on the free plan with `/healthz` as the readiness endpoint. Only files under `public/` are served. Matches still run in each browser with seven AI opponents. The separate SkyWars.html file runs offline without Node.js.
+
 ## Play
 
 - Choose a class by clicking or pressing 1–4. Click Ready or press Enter.

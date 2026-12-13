@@ -1,7 +1,9 @@
 services:
   - type: web
     name: skywars
-    runtime: static
+    runtime: node
+    plan: free
     branch: main
-    buildCommand: test -f public/index.html && test -f public/assets/sky.png && test -f public/assets/pickups/collect-burst/collect-burst.png
-    staticPublishPath: ./public
+    buildCommand: node --test tests/server.test.cjs
+    startCommand: node server.cjs
+    healthCheckPath: /healthz
