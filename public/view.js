@@ -44,6 +44,7 @@ function menu(){
  text(info[1],105,238);text(k===1?'180 damage per sword hit':'50 base damage',105,252,dim)
  text('Lobby',388,106,snow);text(net?'Room '+net.code:'1P + 7 AI',536,106,cyan,1,'right')
  for(let i=0;i<8;i++){
+ if(i>=(net?.capacity||8))break
  let y=122+18*i,k=roster[i],ok=net?(net.players[i]?.[1]??true):i||ui.ready
  rect(382,y,161,17,i?i%2?navy:'#203257':'#374871')
  hero(k,394,y+9,.68)
@@ -53,7 +54,7 @@ function menu(){
  }
  if(location.protocol==='file:')button(90,281,460,ui.ready?'Ready!':'Ready',ready);else roomButtons()
  if(ui.ready){sprite('select',320,296,now-ui.ready,1.7);if(now-ui.ready>.34)start()}
- box(145,325,350,21,ink,navy);center('WASD Move  Shift Run  G Chest  F Use  Click Hit  E Bag',320,332,snow)
+ box(145,325,350,21,ink,navy);center('WASD Move  Shift Run  Space Jump  G Chest  F Use  E Bag',320,332,snow)
 }
 function block(b,x,y){
  let n=noise(b.x*47+b.y),c=b.center?'#78cb77':'#8bd454'
@@ -130,7 +131,9 @@ function world(){
  if(u<1){g.globalAlpha=1-u;hero(p.k,x,y+(p.fall?39*u*u:6*u),1-u*.8,p,u*(p.fall?5:1.5));g.globalAlpha=1}
  continue
  }
- oval(x,y+9,10,3,'#132e4960');hero(p.k,x,y,1,p)
+ oval(x,y+9,10,3,'#132e4960')
+ if(p.jump)y-=19*sin(PI*p.jump.t)
+ hero(p.k,x,y,1,p)
  if(chests.some(b=>Math.abs(b.x-p.x)<.95&&Math.abs(p.y-b.y-1)<.5))y-=16
  let crowd=team.some(a=>a!==p&&a.hp&&dist(p,a)<1.9)
  if(crowd&&team.some(a=>a!==p&&a.hp&&Math.abs(a.x-p.x)<.85&&a.y<p.y&&p.y-a.y<1.8))y+=35
@@ -269,13 +272,26 @@ canvas.onpointerdown=e=>{pointer(e);draw();if(hover)return hover(e)
  if(e.button!==0||mode!=='play'||panel||!me.hp)return
  const {x,y}=mouse
  if(y>=280||x<180&&y<82||x>=540&&y<115||x>=480&&y<175||y>=255&&x>=235&&x<405)return
+ const tx=round(watch.x+(x-320)/24),ty=round(watch.y+(y-172)/24)
+ if(chests.some(b=>b.x===tx&&b.y===ty))return
+ if(reachable(me,land.get(tx+','+ty))){
+  if(net)send('mine',tx,ty);else mouseMine(me,tx,ty)
+  return
+ }
  if(net)send('attack');else attack(me,true)}
+function releaseMine(){
+ if(mode!=='play')return
+ if(net)send('release');else if(me.target)me.target=me.mine=null
+}
+onpointerup=e=>{if(e.button===0)releaseMine()}
+onpointercancel=releaseMine
 onkeydown=e=>{
  if(e.repeat)return
  let k=e.code,n=Number(k[5])
- if(mode==='lobby'){if(k==='Enter')ready();if(n>=1&&n<=4)choose(n-1);return}
+ if(mode==='lobby'){if(ui.creating)return;if(k==='Enter')ready();if(n>=1&&n<=4)choose(n-1);return}
  if(mode==='end'){if(k==='Enter')net?ready():exitRoom(me.k);return}
  if(!me.hp)return
+ if(k==='Space'){e.preventDefault();if(net)send('jump');else jump(me);return}
  if(net)return k.startsWith('Digit')?selectSlot((n+9)%10):send('key',k,true)
  keys[k]=true
  if(k==="KeyG")toggleChest()
@@ -284,7 +300,7 @@ onkeydown=e=>{
  if(k.startsWith('Digit'))selectSlot((n+9)%10)
 }
 onkeyup=e=>{if(net)send('key',e.code,false);keys[e.code]=false}
-onblur=()=>{if(net)for(let k of ["KeyW","KeyA","KeyS","KeyD","KeyF","ShiftLeft","ShiftRight"])send("key",k,false);keys={};pressed=false}
+onblur=()=>{releaseMine();if(net)for(let k of ["KeyW","KeyA","KeyS","KeyD","KeyF","ShiftLeft","ShiftRight"])send("key",k,false);keys={};pressed=false}
 let last=performance.now(),bank=0
 function loop(ms){
  let dt=Math.min(.25,(ms-last)/1000);now=ms/1000;last=ms;bank+=dt

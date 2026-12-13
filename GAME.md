@@ -6,13 +6,13 @@ Open SkyWars.html directly in a desktop browser. The editable version starts at 
 
 Run `npm ci` and then `npm start` with Node.js 22 or later and open http://localhost:10000. The server uses ws for room connections. The server uses the PORT environment variable if set. Run `npm test` to check HTTP responses and game rules.
 
-The Render Blueprint runs the Node web service on the free plan with `/healthz` as the readiness endpoint. Only files under `public/` are served. Choose Create and share the six-digit code. Friends choose Join and enter the code. Two to eight players can play together. Everyone must press Ready. Empty slots are filled by bots. Disconnecting eliminates a player. Rooms live in memory on one server. Solo play stays local. The separate SkyWars.html file runs offline without Node.js.
+The Render Blueprint runs the Node web service on the free plan with `/healthz` as the readiness endpoint. Only files under `public/` are served. Choose Create, set 2–8 participants, select Host and share the six-digit code. Friends choose Join and enter the code. Two to eight players can play together. Everyone must press Ready. Empty slots are filled by bots. Disconnecting eliminates a player. Rooms live in memory on one server. Solo play stays local. The separate SkyWars.html file runs offline without Node.js.
 
 ## Play
 
 - Choose a class by clicking or pressing 1–4. Click Ready or press Enter.
 - Press G near the first chest. Click items or Take All. Press G or E to close. The match keeps running while you loot.
-- Move with WASD. Hold Shift to sprint at 1.6x speed, capped at 10. Left-click the world to attack with the selected sword or bare hands. The white corners mark the tile ahead. Use 1–0 to select a slot. Hold F with a sword or empty hand to attack. Select a shield in your hotbar and face incoming attacks. Switching slots stops defense. Each shield retains its own remaining charges.
+- Move with WASD. Space jumps forward across one tile. Hold the left mouse button on adjacent blocks to mine. Hold Shift to sprint at 1.6x speed, capped at 10. Left-click elsewhere in the world to attack with the selected sword or bare hands. The white corners mark the tile ahead. Use 1–0 to select a slot. Hold F with a sword or empty hand to attack. Select a shield in your hotbar and face incoming attacks. Switching slots stops defense. Each shield retains its own remaining charges.
 - To reach the center from spawn, select blocks, hold F and walk north with W. Watch the stack count. The gap is six tiles wide. Moving over empty sky eliminates you immediately.
 - If you need blocks, face a wooden floor tile and hold F with an empty slot or the pickaxe. Stay nearby to collect the drop. Any player on a removed tile falls.
 - E opens your pack. Click armor to equip or click worn armor to remove. Click two slots to swap. Shift-click or right-click moves items between the pack and hotbar, or into an open chest. Select a potion and press F to heal.

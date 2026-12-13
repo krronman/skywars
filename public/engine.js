@@ -13,7 +13,7 @@ let mode='lobby',team,land,chests,drops,effects,feed,me,order,time,keys={},panel
 function lobby(k=1){
  mode='lobby';roster=[k,3,2,0,1,3,2,1];keys={};ui={};panel=null;selected=null
 }
-function start(){
+function start(limit=8){
  if(mode!=='lobby'||!ui.ready)return
  time=0;mode='play';team=[];chests=[];drops=[];terrainRevision++;land=new Map;effects=[];order=[];feed=[];ui={};keys={};pressed=false
  function island(x,y,r){
@@ -26,11 +26,16 @@ function start(){
  island(0,0,mapSize.center)
  for(let d of around)chest(d.x*3,d.y*3,true)
  roster.forEach((k,i)=>{
- let a=i*Math.PI/4,x=round(Math.sin(a)*mapSize.ring),y=round(Math.cos(a)*mapSize.ring)
+ let a=(i<limit?round(i*8/limit):i)*Math.PI/4,x=round(Math.sin(a)*mapSize.ring),y=round(Math.cos(a)*mapSize.ring)
+ if(i>=limit)return
  island(x,y,mapSize.starter)
  let p={x,y,k,i,name:names[i],dir:point(0,-1),bag:Array(40).fill(null),gear:Array(parts.length).fill(null),slot:0,next:0,think:0,hit:-2,attack:-2,drink:-2,home:point(x,y)}
  p.hp=stats(p).max;team.push(p);chest(x,y-1,false)
  })
+ for(let j=0;j<8;j++){
+  const a=j*Math.PI/4,x=round(Math.sin(a)*mapSize.ring),y=round(Math.cos(a)*mapSize.ring)
+  if(!land.has(key({x,y}))){island(x,y,mapSize.starter);chest(x,y-1,false)}
+ }
  me=watch=team[0]
  for(let p of team){
  if(p.k===1){give(p,item('Iron Sword'));p.slot=p.bag.findIndex(v=>v?.id==='Iron Sword')}
@@ -73,14 +78,25 @@ const rarity=['Common','Uncommon','Rare','Unique','Legendary','Mythic'],parts=['
 function define(id,type,r,val,mat){items[id]={id,type,r,val,mat}}
 ;['Wood','Stone','Concrete'].forEach((id,i)=>define(id,'Block',i,3+i*2,i))
 ;['Wooden','Stone','Bronze','Iron','Golden'].forEach((id,i)=>define(id+' Sword','Weapon',i,[50,80,110,130,150][i],i))
-;['Leather','Bronze','Iron','Golden'].forEach((id,i)=>parts.slice(0,3).forEach((type,j)=>define(id+' '+type,type,[0,1,3,4][i],[[5,7,9,12],[10,12,15,20],[1,1.5,2,2.5]][j][i],[0,2,3,4][i])))
+;['Leather','Bronze','Iron','Golden'].forEach((id,i)=>parts.slice(0,3).forEach((type,j)=>define(id+' '+type,type,[0,1,3,4][i],[[5,7,9,12],[10,12,15,20],[.5,.75,1,1.25]][j][i],[0,2,3,4][i])))
 define('Wooden Pickaxe','Tool',0,.15,0);define('HP Potion','Potion',1,150,0);define('Shield','Shield',3,20,3)
 const item=(id,n=1)=>({...items[id],n}),pool=rarity.map((_,r)=>Object.values(items).filter(v=>v.r===r&&v.id!=='Shield'))
+const category=v=>parts.includes(v.type)?'Armor':v.type
+const loot=['Block','Weapon','Armor','Tool','Potion'].map(type=>
+ [[40,29,15,0,0,0],[14,16,32,24,14,0]].map(weights=>{
+  let total=0,tiers=[]
+  pool.forEach((list,r)=>{
+   const choices=list.filter(v=>category(v)===type)
+   if(choices.length&&weights[r])tiers.push({choices,end:total+=weights[r]})
+  })
+  return {tiers,total}
+ }))
 function roll(mid){
- if(random()<.5)return null
- let f=random()*100,r=[40,69,84,94,99,100].findIndex(v=>f<v)
- if(!mid&&r>2||!pool[r].length)return null
- let v=pick(pool[r]);return item(v.id,v.type==='Block'?1+Math.floor(random()*8):1)
+ if(random()<.65)return null
+ const f=random(),group=f<.30?0:f<.50?1:f<.65?2:f<.80?3:4
+ const {tiers,total}=loot[group][+!!mid],r=random()*total
+ const v=pick(tiers.find(t=>r<t.end).choices)
+ return item(v.id,v.type==='Block'?1+Math.floor(random()*8):1)
 }
 const held=p=>p.bag[p.slot],stack=v=>v.type==='Block'||v.type==='Potion'
 function insert(bag,v){
@@ -107,7 +123,7 @@ function equip(p,i){
  ;[p.gear[j],p.bag[i]]=[v,p.gear[j]];fx('equip',p)
 }
 function closeBag(){if(panel)ui.close=now;panel=null;selected=null;pressed=false}
-function openBag(box){panel=box||{};selected=null;ui.open=now;if(box)openChest(box)}
+function openBag(box){me.target=null;me.mine=null;panel=box||{};selected=null;ui.open=now;if(box)openChest(box)}
 function openChest(box){if(!box.lid)fx('select',box);box.open=time+.45}
 function transfer(src,i,dst){
  let v=src[i];if(!me.hp||!v)return
@@ -136,17 +152,25 @@ function build(p){
  if(!p.hp||v?.type!=='Block'||land.has(key(q))||!land.has(key(p))||alive().some(a=>key(a)===key(q)))return false
  terrainRevision++;land.set(key(q),{...q,id:v.id,born:time});consume(p);fx('dust',q);return true
 }
+function reachable(p,b){
+ return b&&b.id!=='grass'&&land.get(key(b))===b&&Math.max(Math.abs(round(p.x)-b.x),Math.abs(round(p.y)-b.y))===1
+}
+function mouseMine(p,x,y){
+ const b=land.get(x+','+y)
+ if(!panel&&!p.jump&&reachable(p,b)){p.target=b;face(p,b)}
+}
 function mine(p,dt){
- let b=land.get(key(front(p))),v=held(p)
+ let b=p.target||land.get(key(front(p))),v=held(p)
+ if(p.target&&v?.type!=='Tool')v=null
  if(!b||b.id==='grass'||v&&v.type!=='Tool'){p.mine=null;return}
  if(p.mine?.b!==b)p.mine={b,f:0}
  let m=p.mine
  m.f+=dt/(items[b.id].val*(1-(v?.val||0)))
  if(time>=(p.chip||0)){fx('dust',b);p.chip=time+.42}
  if(m.f>=1-1e-9){
- terrainRevision++;land.delete(key(b));fx(b.id.toLowerCase(),b);p.mine=null
+ terrainRevision++;land.delete(key(b));p.target=null;fx(b.id.toLowerCase(),b);p.mine=null
  drops.push({...tile(b),v:item(b.id),t:time,owner:p})
- for(let a of alive())if(key(a)===key(b)&&mode==='play')die(a,true)
+ for(let a of alive())if(!a.jump&&key(a)===key(b)&&mode==='play')die(a,true)
  }
 }
 function stats(p){
@@ -189,17 +213,39 @@ function nearby(p){
  return best
 }
 function toggleChest(){
+ if(me.jump)return
  if(!me.hp)return
  if(panel?.bag)closeBag()
  else if(!panel){const b=nearby(me);if(b)openBag(b)}
 }
+function jump(p){
+ if(!p.hp||p.jump||panel||!land.has(key(p)))return
+ const x=+!!keys.KeyD-!!keys.KeyA,y=+!!keys.KeyS-!!keys.KeyW
+ if(x||y)p.dir=point(x,y)
+ p.jump={x:p.x,y:p.y,dx:p.dir.x*2,dy:p.dir.y*2,t:0}
+ p.mine=p.target=null;pressed=false;fx('dust',p)
+}
 function human(dt){
  let p=me;p.moving=p.running=false
+ if(p.jump){
+  const j=p.jump
+  j.t=Math.min(1,j.t+dt/.4)
+  p.x=j.x+j.dx*j.t;p.y=j.y+j.dy*j.t
+  if(j.t>=1-1e-9){
+   p.x=j.x+j.dx;p.y=j.y+j.dy;p.jump=null
+   if(!land.has(key(p)))die(p,true);else fx('dust',p)
+  }
+  return
+ }
  if(panel){p.mine=null;return}
  let x=+!!keys.KeyD-!!keys.KeyA,y=+!!keys.KeyS-!!keys.KeyW
  if(x||y)p.dir=point(x,y)
  p.running=!!((x||y)&&(keys.ShiftLeft||keys.ShiftRight))
  let v=held(p)
+ if(p.target){
+  if(reachable(p,p.target)){face(p,p.target);mine(p,dt);pressed=false;move(p,x,y,dt);return}
+  p.mine=p.target=null
+ }
  if(p.mine&&(p.mine.b!==land.get(key(front(p)))||v&&v.type!=='Tool'))p.mine=null
  if(keys.KeyF||pressed){
  if(v?.type==='Block')build(p)

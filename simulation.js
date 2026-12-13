@@ -1,4 +1,6 @@
 lobby()
+let capacity=8,locked=false
+function configure(n){if(!locked&&Number.isInteger(n)&&n>=Math.max(2,clients.length)&&n<=8)capacity=n}
 let code,version=-1,terrain
 function control(c,fn){
  me=team[clients.indexOf(c)]
@@ -23,17 +25,25 @@ function input(c,[cmd,x,y,z]){
   }else return sync(code)
  }
  if(mode==='lobby'){
+  if(cmd==='limit'&&c.host&&!locked){
+   const previous=capacity
+   configure(x)
+   if(previous!==capacity)for(const a of clients)a.ready=false
+  }
   if(cmd==='class'&&Number.isInteger(x)&&x>=0&&x<4&&!c.ready)c.k=x
   if(cmd==='ready')c.ready=!c.ready
   if(clients.length>=2&&clients.every(a=>a.ready)){
    clients.forEach((a,i)=>{roster[i]=a.k;names[i]='P'+(i+1)})
-   ui.ready=true;start()
+   locked=true;ui.ready=true;start(capacity)
    clients.forEach((a,i)=>{team[i].human=true;a.ready=false})
   }
   return sync(code)
  }
  if(mode!=='play'||!team[clients.indexOf(c)].hp)return
  control(c,()=>{
+  if(cmd==='mine'&&Number.isInteger(x)&&Number.isInteger(y))mouseMine(me,x,y)
+  if(cmd==='release'&&me.target)me.mine=me.target=null
+  if(cmd==='jump')jump(me)
   if(cmd==='attack'&&!panel)attack(me,true)
   if(cmd==='key'&&['KeyG','ShiftLeft','ShiftRight','KeyW','KeyA','KeyS','KeyD','KeyF','KeyE','Escape'].includes(x)){
    keys[x]=!!y
@@ -51,7 +61,7 @@ function input(c,[cmd,x,y,z]){
 }
 function sync(id){
  code=id
- let state={mode,code,players:clients.map(a=>[a.k,a.ready,!!a.gone])}
+ let state={mode,code,capacity,locked,players:clients.map(a=>[a.k,a.ready,!!a.gone])}
  if(mode!=='lobby'){
   if(version!==terrainRevision){version=terrainRevision;terrain=Array.from(land.values())}
   Object.assign(state,{time,effects,feed,order:order.map(p=>p.i),drops:drops.map(({owner,...d})=>d),
@@ -59,7 +69,7 @@ function sync(id){
  }
  clients.forEach((c,i)=>{
   if(c.gone||c.ws.readyState!==1||c.ws.bufferedAmount>100000)return
-  let out={...state,i}
+  let out={...state,i,host:!!c.host}
   if(team){
    if(c.version!==version){out.land=terrain;c.version=version}
    out.bag=team[i].bag
@@ -68,4 +78,4 @@ function sync(id){
   c.ws.send(JSON.stringify(out))
  })
 }
-return {input,sync,started:()=>mode!=='lobby',playing:()=>mode==='play',step(){if(mode==='play'){now=time;tick(1/60);if(mode==='end')sync(code)}}}
+return {configure,limit:()=>capacity,input,sync,started:()=>mode!=='lobby',playing:()=>mode==='play',step(){if(mode==='play'){now=time;tick(1/60);if(mode==='end')sync(code)}}}

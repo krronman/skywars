@@ -5,10 +5,25 @@ server.listen(0,'127.0.0.1',async()=>{
  const pages=await Promise.all([browser.newPage(),browser.newPage()])
  const [a,b]=pages
  for(const p of pages){p.setDefaultTimeout(8000);p.on('pageerror',console.error);await p.goto(process.argv[2]||'http://127.0.0.1:'+server.address().port)}
- await a.evaluate(()=>joinRoom(''))
+ await a.mouse.click(600,594)
+ await a.mouse.click(317,594)
+ await a.mouse.click(832,594)
  await a.waitForFunction(()=>net?.players.length===1)
  await b.evaluate(c=>joinRoom(c),await a.evaluate(()=>net.code))
  await a.waitForFunction(()=>net.players.length===2)
+ await b.evaluate(()=>send('limit',8))
+ await a.waitForFunction(()=>net.capacity===2)
+ const rejection=await b.evaluate(()=>new Promise(resolve=>{
+  const ws=new WebSocket(location.origin.replace(/^http/,'ws')+'/room')
+  ws.onopen=()=>ws.send(JSON.stringify([net.code]))
+  ws.onclose=e=>resolve(e.code)
+  ws.onmessage=()=>{resolve(0);ws.close()}
+ }))
+ assert.equal(rejection,4000)
+ await a.evaluate(()=>send('limit',4))
+ await b.waitForFunction(()=>net.capacity===4)
+ await a.evaluate(()=>send('limit',2))
+ await b.waitForFunction(()=>net.capacity===2)
  await b.keyboard.press('3');await b.keyboard.press('Enter')
  await a.waitForFunction(()=>net.players[1][1])
  assert.equal(await a.evaluate(()=>mode),'lobby')
@@ -17,10 +32,10 @@ server.listen(0,'127.0.0.1',async()=>{
  await b.keyboard.press('g');await b.waitForFunction(()=>panel?.bag)
  await b.evaluate(()=>send('take'));await b.waitForFunction(()=>!panel.bag.some(Boolean))
  await b.keyboard.press('e');await b.keyboard.down('s')
- await a.waitForFunction(()=>team[1].y>15)
+ await a.waitForFunction(()=>team[1].y> -19)
  await b.keyboard.up('s')
  const room=await a.evaluate(()=>net.code)
- await b.keyboard.down('s');await b.waitForFunction(()=>me.dead);await b.keyboard.up('s')
+ await b.keyboard.press('Space');await a.waitForFunction(()=>team[1].y> -17)
  await a.keyboard.down('s');await a.waitForFunction(()=>me.dead);await a.keyboard.up('s')
  for(const p of pages)await p.waitForFunction(()=>mode==='end',null,{timeout:180000})
  await a.keyboard.press('Enter')
@@ -28,9 +43,9 @@ server.listen(0,'127.0.0.1',async()=>{
  await b.keyboard.press('Enter')
  for(const p of pages){
   await p.waitForFunction(()=>mode==='play'&&me.hp>0)
-  assert.deepEqual(await p.evaluate(()=>[net.code,team.length,team.filter(a=>a.human).length,order.length,chests.length,team[1].k]),[room,8,2,0,12,2])
+  assert.deepEqual(await p.evaluate(()=>[net.code,team.length,team.filter(a=>a.human).length,order.length,chests.length,team[1].k]),[room,2,2,0,12,2])
  }
- await b.close();await a.waitForFunction(()=>team[1].dead)
+ await b.close();await a.waitForFunction(()=>mode==='end')
  console.log('Two player checks passed')
  }finally{await browser.close();server.close()}
 })

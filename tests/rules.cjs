@@ -3,16 +3,22 @@ const fs=require('fs'),assert=require('node:assert/strict')
 eval(['engine.js','bots.js'].map(f=>fs.readFileSync(f,'utf8')).join('\n')+`
 const original=Math.random
 function sequence(...a){Math.random=()=>a.shift()??.95}
-sequence(.499);assert.equal(roll(true),null)
-for(let mid of [true,false]){
- let counts=[0,0,0,0,0,0]
- for(let i=0;i<10000;i++){
- sequence(.5,(i+.5)/10000,0,.999)
- let v=roll(mid);counts[v?.r??5]++
- if(v?.type==='Block')assert.equal(v.n,8)
+let seed=42
+Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+for(const mid of [false,true]){
+ let counts=[0,0,0,0,0],n=0,high=0
+ for(let i=0;i<200000;i++){
+  const v=roll(mid);if(!v)continue
+  n++;counts[['Block','Weapon','Armor','Tool','Potion'].indexOf(category(v))]++
+  assert(v.r<=(mid?4:2)&&v.id!=='Shield')
+  if(v.r>=2)high++
  }
- assert.deepEqual(counts,mid?[4000,2900,1500,1000,500,100]:[4000,2900,1500,0,0,1600])
+ assert(Math.abs(n/200000-.35)<.005)
+ counts.forEach((v,i)=>assert(Math.abs(v/n-[.3,.2,.15,.15,.2][i])<.008))
+ assert(mid?high/n>.3:high/n<.12)
+ console.log({mid,n,counts,high:high/n})
 }
+sequence(.95)
 lobby(1);start();assert.equal(mode,'lobby')
 ui.ready=true;start();assert.equal(chests.length,12)
 assert.equal(stats(me).damage,180)
@@ -40,7 +46,7 @@ for(let i=0;i<19;i++)hit()
 assert.equal(tank.hp,1200);assert.equal(stats(tank).shield,0)
 hit();assert.equal(tank.hp,1020)
 tank.gear=[item('Golden Helmet'),item('Iron Chestplate'),item('Bronze Boots')]
-face(tank,point(0,0));hit();assert.equal(tank.hp,888.6);assert.equal(stats(tank).speed,2.5)
+face(tank,point(0,0));hit();assert.equal(tank.hp,888.6);assert.equal(stats(tank).speed,1.75)
 lobby(3);ui.ready=true;start();assert.equal(time,0)
 let a=team[3];Object.assign(a,point(0,mapSize.ring-1))
 sequence(.049,.05,.05);give(a,item('Wood',7));assert.equal(me.bag[0].n,7)
@@ -64,7 +70,7 @@ for(const fps of [30,60,120,144]){
  assert(Math.abs(dist(me,me.home)-2.65*1.6)<1e-8)
  keys.ShiftRight=false;human(1/fps);assert.equal(stats(me).speed,1)
  me.gear[2]=item('Golden Boots');keys.ShiftLeft=true;human(1/fps)
- assert(Math.abs(stats(me).speed-5.6)<1e-8)
+ assert(Math.abs(stats(me).speed-3.6)<1e-8)
  Object.assign(me,point(0,25));keys={KeyS:true,ShiftLeft:true}
  for(let i=0;i<fps&&me.hp;i++)human(1/fps)
  assert(me.dead)
@@ -75,6 +81,16 @@ lobby(0);ui.ready=true;start()
  attack(me,true);strike(me);assert.equal(target.hp,950);assert.equal(held(me).n,2)
  attack(me,true);assert(!me.swing)
  Object.assign(me,point(0,24));toggleChest();assert(!panel)
+for(let limit=2;limit<=8;limit++){
+ lobby();ui.ready=true;start(limit);assert.equal(team.length,limit);assert.equal(chests.length,12)
+}
+for(const [i,id] of ['Leather','Bronze','Iron','Golden'].entries()){
+ me.gear[2]=item(id+' Boots');assert.equal(stats(me).speed,1.5+i*.25)
+}
+me.x=.125;me.y=15;me.dir=point(0,-1)
+land.set('0,13',{x:0,y:13,id:'Wood'})
+jump(me);human(.2);jump(me);human(.2);assert.equal(me.y,13);assert.equal(me.x,.125);assert(me.hp)
+jump(me);human(.4);assert(me.dead)
 Math.random=original
 console.log('Rules passed')
 `)
